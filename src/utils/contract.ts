@@ -64,7 +64,7 @@ export class ContractService {
     return Number(roleNum) as Role;
   }
 
-  async createProduct(name: string): Promise<string> {
+  async createProduct(name: string): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.createProduct(name);
     const receipt = await tx.wait();
@@ -73,7 +73,7 @@ export class ContractService {
     const blockchainData = await this.getBlockchainData(receipt);
     this.displayBlockchainData('Product Created', blockchainData);
     
-    return tx.hash;
+    return { txHash: tx.hash, blockchainData };
   }
 
   async getProduct(id: number): Promise<Product> {
@@ -93,7 +93,7 @@ export class ContractService {
     };
   }
 
-  async transferToManufacturer(id: number, manufacturer: string): Promise<string> {
+  async transferToManufacturer(id: number, manufacturer: string): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.transferToManufacturer(id, manufacturer);
     const receipt = await tx.wait();
@@ -101,10 +101,10 @@ export class ContractService {
     const blockchainData = await this.getBlockchainData(receipt);
     this.displayBlockchainData('Transfer to Manufacturer', blockchainData);
     
-    return tx.hash;
+    return { txHash: tx.hash, blockchainData };
   }
 
-  async transferToDistributor(id: number, distributor: string): Promise<string> {
+  async transferToDistributor(id: number, distributor: string): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.transferToDistributor(id, distributor);
     const receipt = await tx.wait();
@@ -112,10 +112,10 @@ export class ContractService {
     const blockchainData = await this.getBlockchainData(receipt);
     this.displayBlockchainData('Transfer to Distributor', blockchainData);
     
-    return tx.hash;
+    return { txHash: tx.hash, blockchainData };
   }
 
-  async transferToRetailer(id: number, retailer: string): Promise<string> {
+  async transferToRetailer(id: number, retailer: string): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.transferToRetailer(id, retailer);
     const receipt = await tx.wait();
@@ -123,10 +123,10 @@ export class ContractService {
     const blockchainData = await this.getBlockchainData(receipt);
     this.displayBlockchainData('Transfer to Retailer', blockchainData);
     
-    return tx.hash;
+    return { txHash: tx.hash, blockchainData };
   }
 
-  async sellToConsumer(id: number, consumer: string): Promise<string> {
+  async sellToConsumer(id: number, consumer: string): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.sellToConsumer(id, consumer);
     const receipt = await tx.wait();
@@ -134,10 +134,10 @@ export class ContractService {
     const blockchainData = await this.getBlockchainData(receipt);
     this.displayBlockchainData('Sell to Consumer', blockchainData);
     
-    return tx.hash;
+    return { txHash: tx.hash, blockchainData };
   }
 
-  async confirmDelivery(id: number): Promise<string> {
+  async confirmDelivery(id: number): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.confirmDelivery(id);
     const receipt = await tx.wait();
@@ -145,10 +145,10 @@ export class ContractService {
     const blockchainData = await this.getBlockchainData(receipt);
     this.displayBlockchainData('Delivery Confirmed', blockchainData);
     
-    return tx.hash;
+    return { txHash: tx.hash, blockchainData };
   }
 
-  async registerStakeholder(address: string, name: string, role: Role): Promise<string> {
+  async registerStakeholder(address: string, name: string, role: Role): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.registerStakeholder(address, name, role);
     const receipt = await tx.wait();
@@ -156,7 +156,7 @@ export class ContractService {
     const blockchainData = await this.getBlockchainData(receipt);
     this.displayBlockchainData('Stakeholder Registered', blockchainData);
     
-    return tx.hash;
+    return { txHash: tx.hash, blockchainData };
   }
 
   async getStakeholder(address: string): Promise<Stakeholder> {
@@ -200,11 +200,12 @@ export class ContractService {
     const block = await this.provider!.getBlock(receipt.blockNumber);
     const transaction = await this.provider!.getTransaction(receipt.transactionHash);
     
+    // Ensure all values are properly typed (convert BigInt to number if needed)
     return {
-      nonce: transaction!.nonce,
-      timestamp: block!.timestamp,
-      currentHash: receipt.blockHash,
-      previousHash: block!.parentHash,
+      nonce: Number(transaction!.nonce),
+      timestamp: Number(block!.timestamp),
+      currentHash: String(receipt.blockHash || ''),
+      previousHash: String(block!.parentHash || ''),
       blockNumber: receipt.blockNumber,
       gasUsed: receipt.gasUsed.toString()
     };

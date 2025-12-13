@@ -4,6 +4,7 @@ import { Truck, Package, ArrowRight, MapPin } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { ProductCard } from '../../components/ProductCard';
 import { ProductSearch } from '../../components/ProductSearch';
+import { BlockchainDataDisplay } from '../../components/BlockchainDataDisplay';
 import { contractService } from '../../utils/contract';
 import { useWalletStore } from '../../store/walletStore';
 import { Product } from '../../types';
@@ -14,6 +15,7 @@ export function DistributorDashboard() {
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [retailerAddress, setRetailerAddress] = useState('');
   const [loading, setLoading] = useState(false);
+  const [blockchainData, setBlockchainData] = useState<{ nonce: number; timestamp: number; currentHash: string; previousHash: string } | null>(null);
   const { address } = useWalletStore();
 
   useEffect(() => {
@@ -37,12 +39,19 @@ export function DistributorDashboard() {
 
     try {
       setLoading(true);
-      const txHash = await contractService.transferToRetailer(productId, retailerAddress);
+      const { txHash, blockchainData: data } = await contractService.transferToRetailer(productId, retailerAddress);
       toast.success(`Product transferred! Transaction: ${txHash.slice(0, 10)}...`);
+      setBlockchainData({
+        nonce: data.nonce,
+        timestamp: data.timestamp,
+        currentHash: data.currentHash,
+        previousHash: data.previousHash
+      });
       setRetailerAddress('');
       loadProducts();
     } catch (error: any) {
       toast.error(error.message || 'Failed to transfer product');
+      setBlockchainData(null);
     } finally {
       setLoading(false);
     }
@@ -162,6 +171,16 @@ export function DistributorDashboard() {
               </div>
             )}
           </motion.div>
+
+          {/* Blockchain Data Display */}
+          {blockchainData && (
+            <BlockchainDataDisplay
+              nonce={blockchainData.nonce}
+              timestamp={blockchainData.timestamp}
+              currentHash={blockchainData.currentHash}
+              previousHash={blockchainData.previousHash}
+            />
+          )}
         </div>
       </div>
     </Layout>

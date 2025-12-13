@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Crown, Users, Package, Plus, BarChart3 } from 'lucide-react';
 import { Layout } from '../../components/Layout';
+import { BlockchainDataDisplay } from '../../components/BlockchainDataDisplay';
 import { contractService } from '../../utils/contract';
 import { useWalletStore } from '../../store/walletStore';
 import { Role } from '../../types';
@@ -13,6 +14,7 @@ export function AdminDashboard() {
   const [stakeholderName, setStakeholderName] = useState('');
   const [stakeholderRole, setStakeholderRole] = useState<Role>(Role.Farmer);
   const [loading, setLoading] = useState(false);
+  const [blockchainData, setBlockchainData] = useState<{ nonce: number; timestamp: number; currentHash: string; previousHash: string } | null>(null);
   const [stats, setStats] = useState({
     totalProducts: 0,
     totalStakeholders: 0,
@@ -39,12 +41,18 @@ export function AdminDashboard() {
 
     try {
       setLoading(true);
-      const txHash = await contractService.registerStakeholder(
+      const { txHash, blockchainData: data } = await contractService.registerStakeholder(
         stakeholderAddress,
         stakeholderName,
         stakeholderRole
       );
       toast.success(`Stakeholder registered! Transaction: ${txHash.slice(0, 10)}...`);
+      setBlockchainData({
+        nonce: data.nonce,
+        timestamp: data.timestamp,
+        currentHash: data.currentHash,
+        previousHash: data.previousHash
+      });
       
       // Reset form
       setStakeholderAddress('');
@@ -54,6 +62,7 @@ export function AdminDashboard() {
       loadStats();
     } catch (error: any) {
       toast.error(error.message || 'Failed to register stakeholder');
+      setBlockchainData(null);
     } finally {
       setLoading(false);
     }
@@ -239,6 +248,16 @@ export function AdminDashboard() {
                 </form>
               </motion.div>
             </motion.div>
+          )}
+
+          {/* Blockchain Data Display */}
+          {blockchainData && (
+            <BlockchainDataDisplay
+              nonce={blockchainData.nonce}
+              timestamp={blockchainData.timestamp}
+              currentHash={blockchainData.currentHash}
+              previousHash={blockchainData.previousHash}
+            />
           )}
         </div>
       </div>

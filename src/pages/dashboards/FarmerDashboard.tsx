@@ -4,6 +4,7 @@ import { Tractor, Plus, Send, Package } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { ProductCard } from '../../components/ProductCard';
 import { ProductSearch } from '../../components/ProductSearch';
+import { BlockchainDataDisplay } from '../../components/BlockchainDataDisplay';
 import { contractService } from '../../utils/contract';
 import { useWalletStore } from '../../store/walletStore';
 import { Product } from '../../types';
@@ -16,6 +17,7 @@ export function FarmerDashboard() {
   const [productName, setProductName] = useState('');
   const [manufacturerAddress, setManufacturerAddress] = useState('');
   const [loading, setLoading] = useState(false);
+  const [blockchainData, setBlockchainData] = useState<{ nonce: number; timestamp: number; currentHash: string; previousHash: string } | null>(null);
   const { address } = useWalletStore();
 
   useEffect(() => {
@@ -43,13 +45,20 @@ export function FarmerDashboard() {
 
     try {
       setLoading(true);
-      const txHash = await contractService.createProduct(productName);
+      const { txHash, blockchainData: data } = await contractService.createProduct(productName);
       toast.success(`Product created! Transaction: ${txHash.slice(0, 10)}...`);
+      setBlockchainData({
+        nonce: data.nonce,
+        timestamp: data.timestamp,
+        currentHash: data.currentHash,
+        previousHash: data.previousHash
+      });
       setProductName('');
       setShowCreateForm(false);
       loadProducts();
     } catch (error: any) {
       toast.error(error.message || 'Failed to create product');
+      setBlockchainData(null);
     } finally {
       setLoading(false);
     }
@@ -63,12 +72,19 @@ export function FarmerDashboard() {
 
     try {
       setLoading(true);
-      const txHash = await contractService.transferToManufacturer(productId, manufacturerAddress);
+      const { txHash, blockchainData: data } = await contractService.transferToManufacturer(productId, manufacturerAddress);
       toast.success(`Product transferred! Transaction: ${txHash.slice(0, 10)}...`);
+      setBlockchainData({
+        nonce: data.nonce,
+        timestamp: data.timestamp,
+        currentHash: data.currentHash,
+        previousHash: data.previousHash
+      });
       setManufacturerAddress('');
       loadProducts();
     } catch (error: any) {
       toast.error(error.message || 'Failed to transfer product');
+      setBlockchainData(null);
     } finally {
       setLoading(false);
     }
@@ -233,6 +249,16 @@ export function FarmerDashboard() {
               </div>
             )}
           </motion.div>
+
+          {/* Blockchain Data Display */}
+          {blockchainData && (
+            <BlockchainDataDisplay
+              nonce={blockchainData.nonce}
+              timestamp={blockchainData.timestamp}
+              currentHash={blockchainData.currentHash}
+              previousHash={blockchainData.previousHash}
+            />
+          )}
         </div>
       </div>
     </Layout>

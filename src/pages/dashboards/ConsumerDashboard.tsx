@@ -4,6 +4,7 @@ import { User, ShoppingBag, CheckCircle, Clock } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { ProductSearch } from '../../components/ProductSearch';
 import { ProgressTimeline } from '../../components/ProgressTimeline';
+import { BlockchainDataDisplay } from '../../components/BlockchainDataDisplay';
 import { contractService } from '../../utils/contract';
 import { useWalletStore } from '../../store/walletStore';
 import { Product } from '../../types';
@@ -13,6 +14,7 @@ export function ConsumerDashboard() {
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
+  const [blockchainData, setBlockchainData] = useState<{ nonce: number; timestamp: number; currentHash: string; previousHash: string } | null>(null);
   const { address } = useWalletStore();
 
   useEffect(() => {
@@ -31,11 +33,18 @@ export function ConsumerDashboard() {
   const handleConfirmDelivery = async (productId: number) => {
     try {
       setLoading(true);
-      const txHash = await contractService.confirmDelivery(productId);
+      const { txHash, blockchainData: data } = await contractService.confirmDelivery(productId);
       toast.success(`Delivery confirmed! Transaction: ${txHash.slice(0, 10)}...`);
+      setBlockchainData({
+        nonce: data.nonce,
+        timestamp: data.timestamp,
+        currentHash: data.currentHash,
+        previousHash: data.previousHash
+      });
       loadProducts();
     } catch (error: any) {
       toast.error(error.message || 'Failed to confirm delivery');
+      setBlockchainData(null);
     } finally {
       setLoading(false);
     }
@@ -155,6 +164,16 @@ export function ConsumerDashboard() {
               </div>
             )}
           </motion.div>
+
+          {/* Blockchain Data Display */}
+          {blockchainData && (
+            <BlockchainDataDisplay
+              nonce={blockchainData.nonce}
+              timestamp={blockchainData.timestamp}
+              currentHash={blockchainData.currentHash}
+              previousHash={blockchainData.previousHash}
+            />
+          )}
         </div>
       </div>
     </Layout>

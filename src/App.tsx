@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { Toaster } from 'react-hot-toast';
 import { Landing } from './pages/Landing';
 import { ProductTracker } from './pages/ProductTracker';
+import { UnassignedUser } from './pages/UnassignedUser';
 import { FarmerDashboard } from './pages/dashboards/FarmerDashboard';
 import { ManufacturerDashboard } from './pages/dashboards/ManufacturerDashboard';
 import { DistributorDashboard } from './pages/dashboards/DistributorDashboard';
@@ -13,15 +14,22 @@ import { Role } from './types';
 
 function ProtectedRoute({ 
   children, 
-  requiredRole 
+  requiredRole,
+  allowUnassigned = false
 }: { 
   children: React.ReactNode; 
   requiredRole?: Role;
+  allowUnassigned?: boolean;
 }) {
   const { isConnected, role } = useWalletStore();
   
   if (!isConnected) {
     return <Navigate to="/" replace />;
+  }
+  
+  // Allow unassigned users for specific routes (like /unassigned)
+  if (allowUnassigned && role === Role.None) {
+    return <>{children}</>;
   }
   
   if (requiredRole && role !== requiredRole) {
@@ -38,6 +46,14 @@ function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/tracker" element={<ProductTracker />} />
+          <Route 
+            path="/unassigned" 
+            element={
+              <ProtectedRoute allowUnassigned={true}>
+                <UnassignedUser />
+              </ProtectedRoute>
+            } 
+          />
           <Route 
             path="/farmer" 
             element={

@@ -1,29 +1,58 @@
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Search, Shield, Globe, TrendingUp } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { useWalletStore } from '../store/walletStore';
 import { Role } from '../types';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export function Landing() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isConnected, role } = useWalletStore();
+  const hasAutoRedirectedRef = useRef(false);
+  const previousPathRef = useRef<string>(location.pathname);
 
   useEffect(() => {
-    if (isConnected && role !== Role.None) {
-      // Redirect to appropriate dashboard based on role
-      const routes = {
-        [Role.Farmer]: '/farmer',
-        [Role.Manufacturer]: '/manufacturer',
-        [Role.Distributor]: '/distributor',
-        [Role.Retailer]: '/retailer',
-        [Role.Consumer]: '/consumer',
-        [Role.Admin]: '/admin'
-      };
-      navigate(routes[role] || '/');
+    // Detect if user manually navigated to landing page (clicked home/logo)
+    const isManualNavigation = previousPathRef.current !== '/' && location.pathname === '/';
+    
+    // If manually navigating to landing page, allow it and reset redirect flag
+    if (isManualNavigation) {
+      hasAutoRedirectedRef.current = false;
+      previousPathRef.current = location.pathname;
+      return;
     }
-  }, [isConnected, role, navigate]);
+    
+    // Only auto-redirect on initial connection or role change, not on manual navigation
+    if (isConnected && !hasAutoRedirectedRef.current) {
+      if (role === Role.None) {
+        // Redirect to unassigned user page only on initial connection
+        hasAutoRedirectedRef.current = true;
+        navigate('/unassigned');
+      } else if (role !== Role.None) {
+        // Redirect to appropriate dashboard based on role
+        hasAutoRedirectedRef.current = true;
+        const routes = {
+          [Role.Farmer]: '/farmer',
+          [Role.Manufacturer]: '/manufacturer',
+          [Role.Distributor]: '/distributor',
+          [Role.Retailer]: '/retailer',
+          [Role.Consumer]: '/consumer',
+          [Role.Admin]: '/admin'
+        };
+        navigate(routes[role] || '/');
+      }
+    }
+    
+    // Reset redirect flag when role changes (user gets assigned a role)
+    if (role !== Role.None && hasAutoRedirectedRef.current && location.pathname === '/unassigned') {
+      hasAutoRedirectedRef.current = false;
+    }
+    
+    // Track previous path
+    previousPathRef.current = location.pathname;
+  }, [isConnected, role, navigate, location.pathname]);
 
   const features = [
     {

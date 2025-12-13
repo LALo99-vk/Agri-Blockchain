@@ -189,8 +189,6 @@ export function ProductTracker() {
                   timestamp={blockchainData.timestamp}
                   currentHash={blockchainData.currentHash}
                   previousHash={blockchainData.previousHash}
-                  blockNumber={blockchainData.blockNumber}
-                  gasUsed={blockchainData.gasUsed}
                 />
               )}
             </div>
