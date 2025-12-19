@@ -170,6 +170,58 @@ export class ContractService {
     };
   }
 
+  // Get all products created by a farmer
+  async getProductsByFarmer(farmerAddress: string): Promise<Product[]> {
+    if (!this.contract) await this.initialize();
+    const productIds = await this.contract!.getProductsByFarmer(farmerAddress);
+    return this.fetchProductsByIds(productIds);
+  }
+
+  // Get products assigned to a manufacturer
+  async getProductsByManufacturer(manufacturerAddress: string): Promise<Product[]> {
+    if (!this.contract) await this.initialize();
+    const productIds = await this.contract!.getProductsByManufacturer(manufacturerAddress);
+    return this.fetchProductsByIds(productIds);
+  }
+
+  // Get products assigned to a distributor
+  async getProductsByDistributor(distributorAddress: string): Promise<Product[]> {
+    if (!this.contract) await this.initialize();
+    const productIds = await this.contract!.getProductsByDistributor(distributorAddress);
+    return this.fetchProductsByIds(productIds);
+  }
+
+  // Get products assigned to a retailer
+  async getProductsByRetailer(retailerAddress: string): Promise<Product[]> {
+    if (!this.contract) await this.initialize();
+    const productIds = await this.contract!.getProductsByRetailer(retailerAddress);
+    return this.fetchProductsByIds(productIds);
+  }
+
+  // Get products assigned to a consumer
+  async getProductsByConsumer(consumerAddress: string): Promise<Product[]> {
+    if (!this.contract) await this.initialize();
+    const productIds = await this.contract!.getProductsByConsumer(consumerAddress);
+    return this.fetchProductsByIds(productIds);
+  }
+
+  // Helper function to fetch multiple products by IDs
+  private async fetchProductsByIds(productIds: any[]): Promise<Product[]> {
+    const products: Product[] = [];
+    
+    for (const id of productIds) {
+      try {
+        const productId = Number(id);
+        const product = await this.getProduct(productId);
+        products.push(product);
+      } catch (error) {
+        console.error(`Error fetching product ${id}:`, error);
+      }
+    }
+    
+    return products;
+  }
+
   // Get transaction receipt and details
   async getTransactionDetails(txHash: string) {
     if (!this.provider) await this.initialize();

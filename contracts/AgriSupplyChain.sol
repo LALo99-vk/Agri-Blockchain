@@ -53,10 +53,6 @@ contract AgriSupplyChain {
         stakeholders[msg.sender] = Stakeholder(msg.sender, "Contract Owner", Role.Admin);
     }
     
-    function myRole() public view returns (uint8) {
-        return uint8(stakeholders[msg.sender].role);
-    }
-    
     function registerStakeholder(address _addr, string memory _name, Role _role) 
         public onlyRole(Role.Admin) {
         require(_role != Role.None && _role != Role.Admin, "Invalid role");
@@ -178,5 +174,105 @@ contract AgriSupplyChain {
     
     function getTotalProducts() public view returns (uint256) {
         return productCounter;
+    }
+    
+    // Get products assigned to a specific manufacturer
+    function getProductsByManufacturer(address _manufacturer) public view returns (uint256[] memory) {
+        uint256[] memory result = new uint256[](productCounter);
+        uint256 counter = 0;
+        
+        for (uint256 i = 1; i <= productCounter; i++) {
+            if (products[i].manufacturer == _manufacturer && products[i].state >= State.ToManufacturer) {
+                result[counter] = i;
+                counter++;
+            }
+        }
+        
+        uint256[] memory finalResult = new uint256[](counter);
+        for (uint256 i = 0; i < counter; i++) {
+            finalResult[i] = result[i];
+        }
+        
+        return finalResult;
+    }
+    
+    // Get products assigned to a specific distributor
+    function getProductsByDistributor(address _distributor) public view returns (uint256[] memory) {
+        uint256[] memory result = new uint256[](productCounter);
+        uint256 counter = 0;
+        
+        for (uint256 i = 1; i <= productCounter; i++) {
+            if (products[i].distributor == _distributor && products[i].state >= State.ToDistributor) {
+                result[counter] = i;
+                counter++;
+            }
+        }
+        
+        uint256[] memory finalResult = new uint256[](counter);
+        for (uint256 i = 0; i < counter; i++) {
+            finalResult[i] = result[i];
+        }
+        
+        return finalResult;
+    }
+    
+    // Get products assigned to a specific retailer
+    function getProductsByRetailer(address _retailer) public view returns (uint256[] memory) {
+        uint256[] memory result = new uint256[](productCounter);
+        uint256 counter = 0;
+        
+        for (uint256 i = 1; i <= productCounter; i++) {
+            if (products[i].retailer == _retailer && products[i].state >= State.ToRetailer) {
+                result[counter] = i;
+                counter++;
+            }
+        }
+        
+        uint256[] memory finalResult = new uint256[](counter);
+        for (uint256 i = 0; i < counter; i++) {
+            finalResult[i] = result[i];
+        }
+        
+        return finalResult;
+    }
+    
+    // Get products assigned to a specific consumer
+    function getProductsByConsumer(address _consumer) public view returns (uint256[] memory) {
+        uint256[] memory result = new uint256[](productCounter);
+        uint256 counter = 0;
+        
+        for (uint256 i = 1; i <= productCounter; i++) {
+            if (products[i].consumer == _consumer && products[i].state >= State.Sold) {
+                result[counter] = i;
+                counter++;
+            }
+        }
+        
+        uint256[] memory finalResult = new uint256[](counter);
+        for (uint256 i = 0; i < counter; i++) {
+            finalResult[i] = result[i];
+        }
+        
+        return finalResult;
+    }
+    
+    // Get all products created by a specific farmer
+    function getProductsByFarmer(address _farmer) public view returns (uint256[] memory) {
+        uint256[] memory result = new uint256[](productCounter);
+        uint256 counter = 0;
+        
+        for (uint256 i = 1; i <= productCounter; i++) {
+            if (products[i].farmer == _farmer) {
+                result[counter] = i;
+                counter++;
+            }
+        }
+        
+        uint256[] memory finalResult = new uint256[](counter);
+        for (uint256 i = 0; i < counter; i++) {
+            finalResult[i] = result[i];
+        }
+        
+        return finalResult;
     }
 }

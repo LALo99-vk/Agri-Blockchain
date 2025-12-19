@@ -19,15 +19,22 @@ export function ConsumerDashboard() {
 
   useEffect(() => {
     loadProducts();
-  }, []);
+  }, [address]);
 
   useEffect(() => {
     setFilteredProducts(products);
   }, [products]);
 
   const loadProducts = async () => {
-    // Mock products - in reality, fetch products assigned to this consumer
-    setProducts([]);
+    if (!address) return;
+    
+    try {
+      const assignedProducts = await contractService.getProductsByConsumer(address);
+      setProducts(assignedProducts);
+    } catch (error) {
+      console.error('Error loading products:', error);
+      setProducts([]);
+    }
   };
 
   const handleConfirmDelivery = async (productId: number) => {

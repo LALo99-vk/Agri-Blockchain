@@ -20,15 +20,24 @@ export function ManufacturerDashboard() {
 
   useEffect(() => {
     loadProducts();
-  }, []);
+  }, [address]);
 
   useEffect(() => {
     setFilteredProducts(products);
   }, [products]);
 
   const loadProducts = async () => {
-    // Mock products - in reality, fetch products assigned to this manufacturer
-    setProducts([]);
+    if (!address) return;
+    
+    try {
+      const assignedProducts = await contractService.getProductsByManufacturer(address);
+      // Filter to show only products currently assigned (state = ToManufacturer)
+      const currentProducts = assignedProducts.filter(p => p.state === 1 && p.manufacturer === address);
+      setProducts(currentProducts);
+    } catch (error) {
+      console.error('Error loading products:', error);
+      setProducts([]);
+    }
   };
 
   const handleTransferToDistributor = async (productId: number) => {

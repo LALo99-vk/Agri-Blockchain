@@ -11,6 +11,11 @@ export const CONTRACT_ABI = [
   "function myRole() public view returns (uint8)",
   "function stakeholders(address) public view returns (tuple(address addr, string name, uint8 role))",
   "function owner() public view returns (address)",
+  "function getProductsByFarmer(address _farmer) public view returns (uint256[])",
+  "function getProductsByManufacturer(address _manufacturer) public view returns (uint256[])",
+  "function getProductsByDistributor(address _distributor) public view returns (uint256[])",
+  "function getProductsByRetailer(address _retailer) public view returns (uint256[])",
+  "function getProductsByConsumer(address _consumer) public view returns (uint256[])",
   "event StakeholderRegistered(address indexed addr, string name, uint8 role)",
   "event ProductCreated(uint256 indexed id, string name, address indexed farmer)",
   "event StateChanged(uint256 indexed id, uint8 newState, address indexed by)"

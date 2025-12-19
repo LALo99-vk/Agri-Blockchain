@@ -20,15 +20,24 @@ export function RetailerDashboard() {
 
   useEffect(() => {
     loadProducts();
-  }, []);
+  }, [address]);
 
   useEffect(() => {
     setFilteredProducts(products);
   }, [products]);
 
   const loadProducts = async () => {
-    // Mock products - in reality, fetch products assigned to this retailer
-    setProducts([]);
+    if (!address) return;
+    
+    try {
+      const assignedProducts = await contractService.getProductsByRetailer(address);
+      // Filter to show only products currently assigned (state = ToRetailer)
+      const currentProducts = assignedProducts.filter(p => p.state === 3 && p.retailer === address);
+      setProducts(currentProducts);
+    } catch (error) {
+      console.error('Error loading products:', error);
+      setProducts([]);
+    }
   };
 
   const handleSellToConsumer = async (productId: number) => {

@@ -22,20 +22,21 @@ export function FarmerDashboard() {
 
   useEffect(() => {
     loadProducts();
-  }, []);
+  }, [address]);
 
   useEffect(() => {
     setFilteredProducts(products);
   }, [products]);
 
   const loadProducts = async () => {
-    // In a real app, you'd have an API to fetch products by farmer
-    // For now, we'll simulate with a few products
+    if (!address) return;
+    
     try {
-      // This is a mock - in reality you'd call the contract to get products by farmer
-      setProducts([]);
+      const farmerProducts = await contractService.getProductsByFarmer(address);
+      setProducts(farmerProducts);
     } catch (error) {
       console.error('Error loading products:', error);
+      setProducts([]);
     }
   };
 
