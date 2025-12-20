@@ -8,6 +8,7 @@ import { BlockchainDataDisplay } from '../../components/BlockchainDataDisplay';
 import { contractService } from '../../utils/contract';
 import { useWalletStore } from '../../store/walletStore';
 import { Product } from '../../types';
+import { saveBlockchainData, loadBlockchainData } from '../../utils/blockchainStorage';
 import toast from 'react-hot-toast';
 
 export function ConsumerDashboard() {
@@ -19,7 +20,22 @@ export function ConsumerDashboard() {
 
   useEffect(() => {
     loadProducts();
+    // Load persisted blockchain data on mount
+    const persistedData = loadBlockchainData();
+    if (persistedData) {
+      setBlockchainData(persistedData);
+    }
   }, [address]);
+
+  // Reload products when blockchain data updates (after transaction)
+  useEffect(() => {
+    if (blockchainData) {
+      const timer = setTimeout(() => {
+        loadProducts();
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [blockchainData]);
 
   useEffect(() => {
     setFilteredProducts(products);
@@ -33,7 +49,7 @@ export function ConsumerDashboard() {
       setProducts(assignedProducts);
     } catch (error) {
       console.error('Error loading products:', error);
-      setProducts([]);
+    setProducts([]);
     }
   };
 
@@ -42,12 +58,14 @@ export function ConsumerDashboard() {
       setLoading(true);
       const { txHash, blockchainData: data } = await contractService.confirmDelivery(productId);
       toast.success(`Delivery confirmed! Transaction: ${txHash.slice(0, 10)}...`);
-      setBlockchainData({
+      const blockchainDataObj = {
         nonce: data.nonce,
         timestamp: data.timestamp,
         currentHash: data.currentHash,
         previousHash: data.previousHash
-      });
+      };
+      setBlockchainData(blockchainDataObj);
+      saveBlockchainData(blockchainDataObj);
       loadProducts();
     } catch (error: any) {
       toast.error(error.message || 'Failed to confirm delivery');
@@ -172,15 +190,13 @@ export function ConsumerDashboard() {
             )}
           </motion.div>
 
-          {/* Blockchain Data Display */}
-          {blockchainData && (
-            <BlockchainDataDisplay
-              nonce={blockchainData.nonce}
-              timestamp={blockchainData.timestamp}
-              currentHash={blockchainData.currentHash}
-              previousHash={blockchainData.previousHash}
-            />
-          )}
+          {/* Blockchain Data Display - Always visible */}
+          <BlockchainDataDisplay
+            nonce={blockchainData?.nonce ?? null}
+            timestamp={blockchainData?.timestamp ?? null}
+            currentHash={blockchainData?.currentHash ?? null}
+            previousHash={blockchainData?.previousHash ?? null}
+          />
         </div>
       </div>
     </Layout>

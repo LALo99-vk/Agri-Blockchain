@@ -8,19 +8,35 @@ import { BlockchainDataDisplay } from '../../components/BlockchainDataDisplay';
 import { contractService } from '../../utils/contract';
 import { useWalletStore } from '../../store/walletStore';
 import { Product } from '../../types';
+import { saveBlockchainData, loadBlockchainData } from '../../utils/blockchainStorage';
 import toast from 'react-hot-toast';
 
 export function DistributorDashboard() {
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-  const [retailerAddress, setRetailerAddress] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [retailerAddresses, setRetailerAddresses] = useState<Record<number, string>>({});
+  const [loadingProducts, setLoadingProducts] = useState<Record<number, boolean>>({});
   const [blockchainData, setBlockchainData] = useState<{ nonce: number; timestamp: number; currentHash: string; previousHash: string } | null>(null);
   const { address } = useWalletStore();
 
   useEffect(() => {
     loadProducts();
+    // Load persisted blockchain data on mount
+    const persistedData = loadBlockchainData();
+    if (persistedData) {
+      setBlockchainData(persistedData);
+    }
   }, [address]);
+
+  // Reload products when blockchain data updates (after transaction)
+  useEffect(() => {
+    if (blockchainData) {
+      const timer = setTimeout(() => {
+        loadProducts();
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [blockchainData]);
 
   useEffect(() => {
     setFilteredProducts(products);
@@ -31,9 +47,8 @@ export function DistributorDashboard() {
     
     try {
       const assignedProducts = await contractService.getProductsByDistributor(address);
-      // Filter to show only products currently assigned (state = ToDistributor)
-      const currentProducts = assignedProducts.filter(p => p.state === 2 && p.distributor === address);
-      setProducts(currentProducts);
+      // Show all products handled by this distributor (history)
+      setProducts(assignedProducts);
     } catch (error) {
       console.error('Error loading products:', error);
       setProducts([]);
@@ -41,28 +56,40 @@ export function DistributorDashboard() {
   };
 
   const handleTransferToRetailer = async (productId: number) => {
-    if (!retailerAddress) {
+    const address = retailerAddresses[productId];
+    if (!address || !address.trim()) {
       toast.error('Please enter retailer address');
       return;
     }
 
     try {
-      setLoading(true);
-      const { txHash, blockchainData: data } = await contractService.transferToRetailer(productId, retailerAddress);
+      setLoadingProducts(prev => ({ ...prev, [productId]: true }));
+      const { txHash, blockchainData: data } = await contractService.transferToRetailer(productId, address);
       toast.success(`Product transferred! Transaction: ${txHash.slice(0, 10)}...`);
-      setBlockchainData({
+      const blockchainDataObj = {
         nonce: data.nonce,
         timestamp: data.timestamp,
         currentHash: data.currentHash,
         previousHash: data.previousHash
+      };
+      setBlockchainData(blockchainDataObj);
+      saveBlockchainData(blockchainDataObj);
+      // Clear only this product's address
+      setRetailerAddresses(prev => {
+        const updated = { ...prev };
+        delete updated[productId];
+        return updated;
       });
-      setRetailerAddress('');
       loadProducts();
     } catch (error: any) {
       toast.error(error.message || 'Failed to transfer product');
       setBlockchainData(null);
     } finally {
-      setLoading(false);
+      setLoadingProducts(prev => {
+        const updated = { ...prev };
+        delete updated[productId];
+        return updated;
+      });
     }
   };
 
@@ -106,7 +133,7 @@ export function DistributorDashboard() {
               <Package className="w-8 h-8 text-white mb-3" />
               <h3 className="text-lg font-semibold text-white mb-2">Received Products</h3>
               <p className="text-3xl font-bold text-white">
-                {products.filter(p => p.state === 2).length}
+                {products.filter(p => p.state >= 2 && p.distributor === address).length}
               </p>
             </div>
 
@@ -122,7 +149,7 @@ export function DistributorDashboard() {
               <ArrowRight className="w-8 h-8 text-white mb-3" />
               <h3 className="text-lg font-semibold text-white mb-2">Delivered</h3>
               <p className="text-3xl font-bold text-white">
-                {products.filter(p => p.state > 2).length}
+                {products.filter(p => p.state > 2 && p.distributor === address).length}
               </p>
             </div>
           </motion.div>
@@ -155,16 +182,21 @@ export function DistributorDashboard() {
                           <input
                             type="text"
                             placeholder="Retailer Address"
-                            value={retailerAddress}
-                            onChange={(e) => setRetailerAddress(e.target.value)}
+                            value={retailerAddresses[product.id] || ""}
+                            onChange={(e) =>
+                              setRetailerAddresses(prev => ({
+                                ...prev,
+                                [product.id]: e.target.value
+                              }))
+                            }
                             className="w-full px-3 py-2 bg-white/20 border border-white/30 rounded text-white placeholder-white/60 text-sm"
                           />
                           <button
                             onClick={() => handleTransferToRetailer(product.id)}
-                            disabled={loading}
+                            disabled={loadingProducts[product.id]}
                             className="w-full px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-sm disabled:opacity-50"
                           >
-                            {loading ? 'Delivering...' : 'Send to Retailer'}
+                            {loadingProducts[product.id] ? 'Delivering...' : 'Send to Retailer'}
                           </button>
                         </div>
                       )
@@ -181,15 +213,13 @@ export function DistributorDashboard() {
             )}
           </motion.div>
 
-          {/* Blockchain Data Display */}
-          {blockchainData && (
-            <BlockchainDataDisplay
-              nonce={blockchainData.nonce}
-              timestamp={blockchainData.timestamp}
-              currentHash={blockchainData.currentHash}
-              previousHash={blockchainData.previousHash}
-            />
-          )}
+          {/* Blockchain Data Display - Always visible */}
+          <BlockchainDataDisplay
+            nonce={blockchainData?.nonce ?? null}
+            timestamp={blockchainData?.timestamp ?? null}
+            currentHash={blockchainData?.currentHash ?? null}
+            previousHash={blockchainData?.previousHash ?? null}
+          />
         </div>
       </div>
     </Layout>

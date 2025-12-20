@@ -89,7 +89,10 @@ export function ProductHistory({ product }: ProductHistoryProps) {
     <div className="mt-4">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 text-sm font-medium text-blue-500 hover:text-blue-600 transition-colors"
+        className="flex items-center gap-2 text-sm font-medium transition-colors"
+        style={{ color: '#81C784' }}
+        onMouseEnter={(e) => e.currentTarget.style.color = '#4CAF50'}
+        onMouseLeave={(e) => e.currentTarget.style.color = '#81C784'}
       >
         <Clock className="w-4 h-4" />
         {isOpen ? 'Hide Product History' : 'View Product History'}
@@ -97,13 +100,18 @@ export function ProductHistory({ product }: ProductHistoryProps) {
       
       {isOpen && (
         <motion.div
-          className="mt-4 bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20"
+          className="mt-4 rounded-lg p-4"
+          style={{
+            background: 'rgba(255, 255, 255, 0.10)',
+            backdropFilter: 'blur(12px)',
+            border: '1px solid rgba(255, 255, 255, 0.18)'
+          }}
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0 }}
           transition={{ duration: 0.3 }}
         >
-          <h4 className="text-lg font-semibold text-white mb-4">Product Journey</h4>
+          <h4 className="text-lg font-semibold mb-4" style={{ color: '#FFFFFF' }}>Product Journey</h4>
           
           <div className="space-y-4">
             {history.map((event, index) => (
@@ -115,26 +123,30 @@ export function ProductHistory({ product }: ProductHistoryProps) {
                 
                 <div className="flex gap-3">
                   {/* Status Icon */}
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
-                    event.status === 'completed' ? 'bg-green-500/20' : 
-                    event.status === 'error' ? 'bg-red-500/20' : 'bg-yellow-500/20'
-                  }`}>
+                  <div 
+                    className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0"
+                    style={{
+                      background: event.status === 'completed' ? 'rgba(129, 199, 132, 0.25)' : 
+                                  event.status === 'error' ? 'rgba(239, 83, 80, 0.25)' : 
+                                  'rgba(255, 193, 7, 0.25)'
+                    }}
+                  >
                     {event.status === 'completed' ? (
-                      <CheckCircle className="w-4 h-4 text-green-400" />
+                      <CheckCircle className="w-4 h-4" style={{ color: '#81C784' }} />
                     ) : event.status === 'error' ? (
-                      <AlertTriangle className="w-4 h-4 text-red-400" />
+                      <AlertTriangle className="w-4 h-4" style={{ color: '#EF5350' }} />
                     ) : (
-                      <Clock className="w-4 h-4 text-yellow-400" />
+                      <Clock className="w-4 h-4" style={{ color: '#FFC107' }} />
                     )}
                   </div>
                   
                   {/* Event Details */}
                   <div>
                     <div className="flex items-center gap-2">
-                      <h5 className="font-medium text-white">{event.title}</h5>
-                      <span className="text-xs text-white/60">{event.date}</span>
+                      <h5 className="font-medium" style={{ color: '#FFFFFF' }}>{event.title}</h5>
+                      <span className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>{event.date}</span>
                     </div>
-                    <p className="text-sm text-white/70">{event.description}</p>
+                    <p className="text-sm" style={{ color: '#CFE8DC' }}>{event.description}</p>
                   </div>
                 </div>
               </div>

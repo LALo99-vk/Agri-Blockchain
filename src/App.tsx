@@ -1,5 +1,6 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { useEffect, useState } from 'react';
 import { Landing } from './pages/Landing';
 import { ProductTracker } from './pages/ProductTracker';
 import { UnassignedUser } from './pages/UnassignedUser';
@@ -21,8 +22,57 @@ function ProtectedRoute({
   requiredRole?: Role;
   allowUnassigned?: boolean;
 }) {
-  const { isConnected, role } = useWalletStore();
+  const { isConnected, role, initialize } = useWalletStore();
+  const location = useLocation();
+  const [isInitializing, setIsInitializing] = useState(true);
   
+  // Check if this is a dashboard route
+  const isDashboardRoute = ['/farmer', '/manufacturer', '/distributor', '/retailer', '/consumer', '/admin', '/unassigned'].includes(location.pathname);
+  
+  // Check if wallet was previously connected (for refresh scenarios)
+  const hasStoredWallet = () => {
+    try {
+      const stored = localStorage.getItem('wallet_storage');
+      return stored !== null;
+    } catch {
+      return false;
+    }
+  };
+  
+  useEffect(() => {
+    // Try to reconnect on mount if on dashboard route
+    const tryReconnect = async () => {
+      if (isDashboardRoute && (!isConnected || hasStoredWallet())) {
+        setIsInitializing(true);
+        await initialize();
+        // Small delay to allow reconnection
+        setTimeout(() => setIsInitializing(false), 1000);
+      } else {
+        setIsInitializing(false);
+      }
+    };
+    
+    tryReconnect();
+  }, [isDashboardRoute, initialize]);
+  
+  // If on dashboard route and has stored wallet, allow access while reconnecting
+  if (isDashboardRoute && hasStoredWallet() && !isConnected && isInitializing) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-800">
+        <div className="text-white text-center">
+          <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p>Reconnecting wallet...</p>
+        </div>
+      </div>
+    );
+  }
+  
+  // If on dashboard route and has stored wallet, allow access (reconnection will happen in background)
+  if (isDashboardRoute && hasStoredWallet()) {
+    return <>{children}</>;
+  }
+  
+  // For non-dashboard routes, check connection
   if (!isConnected) {
     return <Navigate to="/" replace />;
   }
@@ -39,10 +89,22 @@ function ProtectedRoute({
   return <>{children}</>;
 }
 
+function AppContent() {
+  const { initialize } = useWalletStore();
+
+  useEffect(() => {
+    // Initialize wallet connection on app load
+    initialize();
+  }, [initialize]);
+
+  return null;
+}
+
 function App() {
   return (
     <Router>
       <div className="App">
+        <AppContent />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/tracker" element={<ProductTracker />} />

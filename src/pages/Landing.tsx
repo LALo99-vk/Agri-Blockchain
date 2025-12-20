@@ -31,18 +31,18 @@ export function Landing() {
         hasAutoRedirectedRef.current = true;
         navigate('/unassigned');
       } else if (role !== Role.None) {
-        // Redirect to appropriate dashboard based on role
+      // Redirect to appropriate dashboard based on role
         hasAutoRedirectedRef.current = true;
-        const routes = {
-          [Role.Farmer]: '/farmer',
-          [Role.Manufacturer]: '/manufacturer',
-          [Role.Distributor]: '/distributor',
-          [Role.Retailer]: '/retailer',
-          [Role.Consumer]: '/consumer',
-          [Role.Admin]: '/admin'
-        };
-        navigate(routes[role] || '/');
-      }
+      const routes = {
+        [Role.Farmer]: '/farmer',
+        [Role.Manufacturer]: '/manufacturer',
+        [Role.Distributor]: '/distributor',
+        [Role.Retailer]: '/retailer',
+        [Role.Consumer]: '/consumer',
+        [Role.Admin]: '/admin'
+      };
+      navigate(routes[role] || '/');
+    }
     }
     
     // Reset redirect flag when role changes (user gets assigned a role)

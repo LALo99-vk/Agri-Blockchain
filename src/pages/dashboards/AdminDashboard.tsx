@@ -6,6 +6,7 @@ import { BlockchainDataDisplay } from '../../components/BlockchainDataDisplay';
 import { contractService } from '../../utils/contract';
 import { useWalletStore } from '../../store/walletStore';
 import { Role } from '../../types';
+import { saveBlockchainData, loadBlockchainData } from '../../utils/blockchainStorage';
 import toast from 'react-hot-toast';
 
 export function AdminDashboard() {
@@ -24,6 +25,11 @@ export function AdminDashboard() {
 
   useEffect(() => {
     loadStats();
+    // Load persisted blockchain data on mount
+    const persistedData = loadBlockchainData();
+    if (persistedData) {
+      setBlockchainData(persistedData);
+    }
   }, []);
 
   const loadStats = async () => {
@@ -47,12 +53,14 @@ export function AdminDashboard() {
         stakeholderRole
       );
       toast.success(`Stakeholder registered! Transaction: ${txHash.slice(0, 10)}...`);
-      setBlockchainData({
+      const blockchainDataObj = {
         nonce: data.nonce,
         timestamp: data.timestamp,
         currentHash: data.currentHash,
         previousHash: data.previousHash
-      });
+      };
+      setBlockchainData(blockchainDataObj);
+      saveBlockchainData(blockchainDataObj);
       
       // Reset form
       setStakeholderAddress('');
@@ -250,15 +258,13 @@ export function AdminDashboard() {
             </motion.div>
           )}
 
-          {/* Blockchain Data Display */}
-          {blockchainData && (
-            <BlockchainDataDisplay
-              nonce={blockchainData.nonce}
-              timestamp={blockchainData.timestamp}
-              currentHash={blockchainData.currentHash}
-              previousHash={blockchainData.previousHash}
-            />
-          )}
+          {/* Blockchain Data Display - Always visible */}
+          <BlockchainDataDisplay
+            nonce={blockchainData?.nonce ?? null}
+            timestamp={blockchainData?.timestamp ?? null}
+            currentHash={blockchainData?.currentHash ?? null}
+            previousHash={blockchainData?.previousHash ?? null}
+          />
         </div>
       </div>
     </Layout>

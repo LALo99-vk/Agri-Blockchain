@@ -69,23 +69,37 @@ export function ProductSearch({ products, onFilteredProductsChange }: ProductSea
             value={searchTerm}
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search products by name or ID..."
-            className="w-full pl-10 pr-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/50 focus:outline-none focus:border-white/40"
+            className="w-full pl-10 pr-4 py-2 rounded-lg transition-colors"
+            style={{
+              background: 'rgba(255, 255, 255, 0.10)',
+              border: '1px solid rgba(255, 255, 255, 0.18)',
+              color: '#FFFFFF'
+            }}
           />
         </div>
         
         <motion.button
           onClick={() => setShowFilters(!showFilters)}
-          className={`p-2 rounded-lg ${showFilters ? 'bg-white/20' : 'bg-white/10'} hover:bg-white/20 transition-colors`}
+          className="p-2 rounded-lg transition-colors"
+          style={{
+            background: showFilters ? 'rgba(255, 255, 255, 0.20)' : 'rgba(255, 255, 255, 0.10)',
+            border: '1px solid rgba(255, 255, 255, 0.18)'
+          }}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
         >
-          <Filter className="h-5 w-5 text-white" />
+          <Filter className="h-5 w-5" style={{ color: '#FFFFFF' }} />
         </motion.button>
       </div>
       
       {showFilters && (
         <motion.div 
-          className="mt-2 p-3 bg-white/10 backdrop-blur-md rounded-lg border border-white/20"
+          className="mt-2 p-3 rounded-lg"
+          style={{
+            background: 'rgba(255, 255, 255, 0.10)',
+            backdropFilter: 'blur(12px)',
+            border: '1px solid rgba(255, 255, 255, 0.18)'
+          }}
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0 }}
@@ -93,7 +107,12 @@ export function ProductSearch({ products, onFilteredProductsChange }: ProductSea
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => handleFilterChange(null)}
-              className={`px-3 py-1 rounded-full text-sm ${filterState === null ? 'bg-white/30 text-white' : 'bg-white/10 text-white/70 hover:bg-white/20'} transition-colors`}
+              className="px-3 py-1 rounded-full text-sm transition-colors"
+              style={{
+                background: filterState === null ? 'rgba(129, 199, 132, 0.25)' : 'rgba(255, 255, 255, 0.10)',
+                color: filterState === null ? '#C8E6C9' : 'rgba(255,255,255,0.7)',
+                border: '1px solid rgba(255, 255, 255, 0.18)'
+              }}
             >
               All States
             </button>
@@ -102,7 +121,12 @@ export function ProductSearch({ products, onFilteredProductsChange }: ProductSea
               <button
                 key={option.value}
                 onClick={() => handleFilterChange(option.value)}
-                className={`px-3 py-1 rounded-full text-sm ${filterState === option.value ? 'bg-white/30 text-white' : 'bg-white/10 text-white/70 hover:bg-white/20'} transition-colors`}
+                className="px-3 py-1 rounded-full text-sm transition-colors"
+                style={{
+                  background: filterState === option.value ? 'rgba(129, 199, 132, 0.25)' : 'rgba(255, 255, 255, 0.10)',
+                  color: filterState === option.value ? '#C8E6C9' : 'rgba(255,255,255,0.7)',
+                  border: '1px solid rgba(255, 255, 255, 0.18)'
+                }}
               >
                 {option.label}
               </button>
@@ -112,7 +136,7 @@ export function ProductSearch({ products, onFilteredProductsChange }: ProductSea
       )}
       
       {(searchTerm || filterState !== null) && (
-        <div className="mt-2 text-sm text-white/70">
+        <div className="mt-2 text-sm" style={{ color: '#CFE8DC' }}>
           <span>
             {filterState !== null ? `Filtering by: ${stateOptions.find(o => o.value === filterState)?.label}` : ''}
             {searchTerm && filterState !== null ? ' | ' : ''}
@@ -124,7 +148,10 @@ export function ProductSearch({ products, onFilteredProductsChange }: ProductSea
               setFilterState(null);
               onFilteredProductsChange(products);
             }}
-            className="ml-2 text-blue-400 hover:text-blue-300"
+            className="ml-2 transition-colors"
+            style={{ color: '#81C784' }}
+            onMouseEnter={(e) => e.currentTarget.style.color = '#4CAF50'}
+            onMouseLeave={(e) => e.currentTarget.style.color = '#81C784'}
           >
             Clear
           </button>

@@ -2,10 +2,10 @@ import { motion } from 'framer-motion';
 import { Hash, Clock, Link2, Link } from 'lucide-react';
 
 interface BlockchainDataProps {
-  nonce: number;
-  timestamp: number;
-  currentHash: string;
-  previousHash: string;
+  nonce: number | null;
+  timestamp: number | null;
+  currentHash: string | null;
+  previousHash: string | null;
 }
 
 export function BlockchainDataDisplay({ 
@@ -23,58 +23,133 @@ export function BlockchainDataDisplay({
     return new Date(Number(timestamp) * 1000).toLocaleString();
   };
 
+  const hasData = nonce !== null && timestamp !== null && currentHash !== null;
+
   return (
     <motion.div
-      className="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 mt-6"
+      className="mt-6"
+      style={{
+        background: 'rgba(255, 255, 255, 0.10)',
+        backdropFilter: 'blur(12px)',
+        border: '1px solid rgba(255, 255, 255, 0.18)',
+        borderRadius: '16px',
+        padding: '20px'
+      }}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
     >
-      <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-        <Link2 className="w-5 h-5 text-blue-400" />
+      <h3 className="text-lg font-bold mb-6 flex items-center gap-2" style={{ color: '#FFFFFF' }}>
+        <Link2 className="w-5 h-5" style={{ color: '#81C784' }} />
         Last Transaction - Blockchain Data
       </h3>
       
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* Nonce */}
-        <div className="bg-white/5 backdrop-blur-sm rounded-lg p-4 border border-white/10">
-          <div className="flex items-center gap-3 mb-2">
-            <Hash className="w-5 h-5 text-blue-400" />
-            <p className="text-white/70 text-sm font-medium">Nonce</p>
+      {hasData ? (
+        <div className="grid md:grid-cols-2 gap-6">
+          {/* Nonce */}
+          <div 
+            className="rounded-lg p-4"
+            style={{
+              background: 'rgba(255, 255, 255, 0.05)',
+              border: '1px solid rgba(255, 255, 255, 0.12)'
+            }}
+          >
+            <div className="flex items-center gap-3 mb-2">
+              <Hash className="w-5 h-5" style={{ color: '#81C784' }} />
+              <p className="text-sm font-medium" style={{ color: '#CFE8DC' }}>Nonce</p>
+            </div>
+            <p className="font-mono text-lg font-semibold" style={{ color: '#FFFFFF' }}>{nonce}</p>
           </div>
-          <p className="text-white font-mono text-lg font-semibold">{nonce}</p>
-        </div>
-
-        {/* Timestamp */}
-        <div className="bg-white/5 backdrop-blur-sm rounded-lg p-4 border border-white/10">
-          <div className="flex items-center gap-3 mb-2">
-            <Clock className="w-5 h-5 text-green-400" />
-            <p className="text-white/70 text-sm font-medium">Timestamp</p>
+            
+          {/* Timestamp */}
+          <div 
+            className="rounded-lg p-4"
+            style={{
+              background: 'rgba(255, 255, 255, 0.05)',
+              border: '1px solid rgba(255, 255, 255, 0.12)'
+            }}
+          >
+            <div className="flex items-center gap-3 mb-2">
+              <Clock className="w-5 h-5" style={{ color: '#81C784' }} />
+              <p className="text-sm font-medium" style={{ color: '#CFE8DC' }}>Timestamp</p>
+            </div>
+            <p className="font-mono text-sm" style={{ color: '#FFFFFF' }}>{timestamp}</p>
+            <p className="text-xs mt-1" style={{ color: 'rgba(255,255,255,0.6)' }}>{formatDate(timestamp!)}</p>
           </div>
-          <p className="text-white font-mono text-sm">{timestamp}</p>
-          <p className="text-white/60 text-xs mt-1">{formatDate(timestamp)}</p>
-        </div>
-
-        {/* Current Hash */}
-        <div className="bg-white/5 backdrop-blur-sm rounded-lg p-4 border border-white/10">
-          <div className="flex items-center gap-3 mb-2">
-            <Link className="w-5 h-5 text-yellow-400" />
-            <p className="text-white/70 text-sm font-medium">Current Hash</p>
+          
+          {/* Current Hash */}
+          <div 
+            className="rounded-lg p-4"
+            style={{
+              background: 'rgba(255, 255, 255, 0.05)',
+              border: '1px solid rgba(255, 255, 255, 0.12)'
+            }}
+          >
+            <div className="flex items-center gap-3 mb-2">
+              <Link className="w-5 h-5" style={{ color: '#81C784' }} />
+              <p className="text-sm font-medium" style={{ color: '#CFE8DC' }}>Current Hash</p>
+            </div>
+            <p 
+              className="font-mono text-xs mt-1" 
+              style={{ 
+                color: '#FFFFFF',
+                wordBreak: 'break-all',
+                overflowWrap: 'anywhere'
+              }}
+            >
+              {formatHash(currentHash!)}
+            </p>
+            <p 
+              className="font-mono text-xs mt-1" 
+              style={{ 
+                color: 'rgba(255,255,255,0.5)',
+                wordBreak: 'break-all',
+                overflowWrap: 'anywhere'
+              }}
+            >
+              {currentHash}
+            </p>
           </div>
-          <p className="text-white font-mono text-xs break-all">{formatHash(currentHash)}</p>
-          <p className="text-white/50 text-xs mt-1 font-mono">{currentHash}</p>
-        </div>
-
-        {/* Previous Hash */}
-        <div className="bg-white/5 backdrop-blur-sm rounded-lg p-4 border border-white/10">
-          <div className="flex items-center gap-3 mb-2">
-            <Link className="w-5 h-5 text-orange-400" />
-            <p className="text-white/70 text-sm font-medium">Previous Hash</p>
+            
+          {/* Previous Hash */}
+          <div 
+            className="rounded-lg p-4"
+            style={{
+              background: 'rgba(255, 255, 255, 0.05)',
+              border: '1px solid rgba(255, 255, 255, 0.12)'
+            }}
+          >
+            <div className="flex items-center gap-3 mb-2">
+              <Link className="w-5 h-5" style={{ color: '#81C784' }} />
+              <p className="text-sm font-medium" style={{ color: '#CFE8DC' }}>Previous Hash</p>
+            </div>
+            <p 
+              className="font-mono text-xs mt-1" 
+              style={{ 
+                color: '#FFFFFF',
+                wordBreak: 'break-all',
+                overflowWrap: 'anywhere'
+              }}
+            >
+              {formatHash(previousHash || '')}
+            </p>
+            <p 
+              className="font-mono text-xs mt-1" 
+              style={{ 
+                color: 'rgba(255,255,255,0.5)',
+                wordBreak: 'break-all',
+                overflowWrap: 'anywhere'
+              }}
+            >
+              {previousHash || 'N/A'}
+            </p>
           </div>
-          <p className="text-white font-mono text-xs break-all">{formatHash(previousHash)}</p>
-          <p className="text-white/50 text-xs mt-1 font-mono">{previousHash}</p>
         </div>
-      </div>
+      ) : (
+        <div className="text-center py-8">
+          <p className="text-sm" style={{ color: 'rgba(255,255,255,0.6)' }}>No transaction data available yet. Complete a transaction to see blockchain data here.</p>
+        </div>
+      )}
     </motion.div>
   );
 }

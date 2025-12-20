@@ -8,19 +8,35 @@ import { BlockchainDataDisplay } from '../../components/BlockchainDataDisplay';
 import { contractService } from '../../utils/contract';
 import { useWalletStore } from '../../store/walletStore';
 import { Product } from '../../types';
+import { saveBlockchainData, loadBlockchainData } from '../../utils/blockchainStorage';
 import toast from 'react-hot-toast';
 
 export function ManufacturerDashboard() {
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-  const [distributorAddress, setDistributorAddress] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [distributorAddresses, setDistributorAddresses] = useState<Record<number, string>>({});
+  const [loadingProducts, setLoadingProducts] = useState<Record<number, boolean>>({});
   const [blockchainData, setBlockchainData] = useState<{ nonce: number; timestamp: number; currentHash: string; previousHash: string } | null>(null);
   const { address } = useWalletStore();
 
   useEffect(() => {
     loadProducts();
+    // Load persisted blockchain data on mount
+    const persistedData = loadBlockchainData();
+    if (persistedData) {
+      setBlockchainData(persistedData);
+    }
   }, [address]);
+
+  // Reload products when blockchain data updates (after transaction)
+  useEffect(() => {
+    if (blockchainData) {
+      const timer = setTimeout(() => {
+        loadProducts();
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [blockchainData]);
 
   useEffect(() => {
     setFilteredProducts(products);
@@ -31,9 +47,8 @@ export function ManufacturerDashboard() {
     
     try {
       const assignedProducts = await contractService.getProductsByManufacturer(address);
-      // Filter to show only products currently assigned (state = ToManufacturer)
-      const currentProducts = assignedProducts.filter(p => p.state === 1 && p.manufacturer === address);
-      setProducts(currentProducts);
+      // Show all products handled by this manufacturer (history)
+      setProducts(assignedProducts);
     } catch (error) {
       console.error('Error loading products:', error);
       setProducts([]);
@@ -41,28 +56,40 @@ export function ManufacturerDashboard() {
   };
 
   const handleTransferToDistributor = async (productId: number) => {
-    if (!distributorAddress) {
+    const address = distributorAddresses[productId];
+    if (!address || !address.trim()) {
       toast.error('Please enter distributor address');
       return;
     }
 
     try {
-      setLoading(true);
-      const { txHash, blockchainData: data } = await contractService.transferToDistributor(productId, distributorAddress);
+      setLoadingProducts(prev => ({ ...prev, [productId]: true }));
+      const { txHash, blockchainData: data } = await contractService.transferToDistributor(productId, address);
       toast.success(`Product transferred! Transaction: ${txHash.slice(0, 10)}...`);
-      setBlockchainData({
+      const blockchainDataObj = {
         nonce: data.nonce,
         timestamp: data.timestamp,
         currentHash: data.currentHash,
         previousHash: data.previousHash
+      };
+      setBlockchainData(blockchainDataObj);
+      saveBlockchainData(blockchainDataObj);
+      // Clear only this product's address
+      setDistributorAddresses(prev => {
+        const updated = { ...prev };
+        delete updated[productId];
+        return updated;
       });
-      setDistributorAddress('');
       loadProducts();
     } catch (error: any) {
       toast.error(error.message || 'Failed to transfer product');
       setBlockchainData(null);
     } finally {
-      setLoading(false);
+      setLoadingProducts(prev => {
+        const updated = { ...prev };
+        delete updated[productId];
+        return updated;
+      });
     }
   };
 
@@ -104,15 +131,15 @@ export function ManufacturerDashboard() {
           >
             <div className="bg-white/20 backdrop-blur-md rounded-xl p-6 border border-white/30">
               <Inbox className="w-8 h-8 text-white mb-3" />
-              <h3 className="text-lg font-semibold text-white mb-2">Incoming Products</h3>
+              <h3 className="text-lg font-semibold text-white mb-2">Received Products</h3>
               <p className="text-3xl font-bold text-white">
-                {products.filter(p => p.state === 1).length}
+                {products.filter(p => p.state >= 1 && p.manufacturer === address).length}
               </p>
             </div>
 
             <div className="bg-white/20 backdrop-blur-md rounded-xl p-6 border border-white/30">
               <Package className="w-8 h-8 text-white mb-3" />
-              <h3 className="text-lg font-semibold text-white mb-2">Processing</h3>
+              <h3 className="text-lg font-semibold text-white mb-2">In Transit</h3>
               <p className="text-3xl font-bold text-white">
                 {products.filter(p => p.state === 1 && p.manufacturer === address).length}
               </p>
@@ -120,9 +147,9 @@ export function ManufacturerDashboard() {
 
             <div className="bg-white/20 backdrop-blur-md rounded-xl p-6 border border-white/30">
               <ArrowRight className="w-8 h-8 text-white mb-3" />
-              <h3 className="text-lg font-semibold text-white mb-2">Shipped Out</h3>
+              <h3 className="text-lg font-semibold text-white mb-2">Delivered</h3>
               <p className="text-3xl font-bold text-white">
-                {products.filter(p => p.state > 1).length}
+                {products.filter(p => p.state > 1 && p.manufacturer === address).length}
               </p>
             </div>
           </motion.div>
@@ -155,16 +182,21 @@ export function ManufacturerDashboard() {
                           <input
                             type="text"
                             placeholder="Distributor Address"
-                            value={distributorAddress}
-                            onChange={(e) => setDistributorAddress(e.target.value)}
+                            value={distributorAddresses[product.id] || ""}
+                            onChange={(e) =>
+                              setDistributorAddresses(prev => ({
+                                ...prev,
+                                [product.id]: e.target.value
+                              }))
+                            }
                             className="w-full px-3 py-2 bg-white/20 border border-white/30 rounded text-white placeholder-white/60 text-sm"
                           />
                           <button
                             onClick={() => handleTransferToDistributor(product.id)}
-                            disabled={loading}
+                            disabled={loadingProducts[product.id]}
                             className="w-full px-3 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 transition-colors text-sm disabled:opacity-50"
                           >
-                            {loading ? 'Processing...' : 'Send to Distributor'}
+                            {loadingProducts[product.id] ? 'Processing...' : 'Send to Distributor'}
                           </button>
                         </div>
                       )
@@ -181,15 +213,13 @@ export function ManufacturerDashboard() {
             )}
           </motion.div>
 
-          {/* Blockchain Data Display */}
-          {blockchainData && (
-            <BlockchainDataDisplay
-              nonce={blockchainData.nonce}
-              timestamp={blockchainData.timestamp}
-              currentHash={blockchainData.currentHash}
-              previousHash={blockchainData.previousHash}
-            />
-          )}
+          {/* Blockchain Data Display - Always visible */}
+          <BlockchainDataDisplay
+            nonce={blockchainData?.nonce ?? null}
+            timestamp={blockchainData?.timestamp ?? null}
+            currentHash={blockchainData?.currentHash ?? null}
+            previousHash={blockchainData?.previousHash ?? null}
+          />
         </div>
       </div>
     </Layout>

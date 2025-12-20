@@ -67,13 +67,51 @@ export class ContractService {
   async createProduct(name: string): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.createProduct(name);
-    const receipt = await tx.wait();
+    const txHash = tx.hash; // Get hash before waiting
     
-    // Get blockchain data
-    const blockchainData = await this.getBlockchainData(receipt);
-    this.displayBlockchainData('Product Created', blockchainData);
+    // Wait for transaction confirmation
+    let receipt;
+    try {
+      receipt = await tx.wait();
+    } catch (error: any) {
+      console.error('Transaction wait error:', error);
+      // Transaction might have failed, but we still have the hash
+      throw new Error(`Transaction failed: ${error.message || 'Unknown error'}`);
+    }
     
-    return { txHash: tx.hash, blockchainData };
+    // Validate receipt - be more lenient with validation
+    if (!receipt) {
+      console.warn('Receipt is null, using fallback data');
+      const fallbackData = {
+        nonce: 0,
+        timestamp: Math.floor(Date.now() / 1000),
+        currentHash: txHash,
+        previousHash: '',
+        blockNumber: 0,
+        gasUsed: '0'
+      };
+      return { txHash, blockchainData: fallbackData };
+    }
+    
+    // Get blockchain data with error handling
+    let blockchainData;
+    try {
+      blockchainData = await this.getBlockchainData(receipt);
+      this.displayBlockchainData('Product Created', blockchainData);
+    } catch (error: any) {
+      console.error('Error getting blockchain data:', error);
+      // Return fallback data if blockchain data fetch fails
+      blockchainData = {
+        nonce: 0,
+        timestamp: Math.floor(Date.now() / 1000),
+        currentHash: receipt.blockHash || receipt.hash || txHash || '',
+        previousHash: '',
+        blockNumber: receipt.blockNumber || 0,
+        gasUsed: receipt.gasUsed?.toString() || '0'
+      };
+    }
+    
+    return { txHash, blockchainData };
   }
 
   async getProduct(id: number): Promise<Product> {
@@ -96,67 +134,187 @@ export class ContractService {
   async transferToManufacturer(id: number, manufacturer: string): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.transferToManufacturer(id, manufacturer);
-    const receipt = await tx.wait();
+    const txHash = tx.hash;
     
-    const blockchainData = await this.getBlockchainData(receipt);
-    this.displayBlockchainData('Transfer to Manufacturer', blockchainData);
+    let receipt;
+    try {
+      receipt = await tx.wait();
+    } catch (error: any) {
+      throw new Error(`Transaction failed: ${error.message || 'Unknown error'}`);
+    }
     
-    return { txHash: tx.hash, blockchainData };
+    let blockchainData;
+    try {
+      blockchainData = await this.getBlockchainData(receipt);
+      this.displayBlockchainData('Transfer to Manufacturer', blockchainData);
+    } catch (error: any) {
+      console.error('Error getting blockchain data:', error);
+      blockchainData = {
+        nonce: 0,
+        timestamp: Math.floor(Date.now() / 1000),
+        currentHash: receipt?.blockHash || receipt?.hash || txHash || '',
+        previousHash: '',
+        blockNumber: receipt?.blockNumber || 0,
+        gasUsed: receipt?.gasUsed?.toString() || '0'
+      };
+    }
+    
+    return { txHash, blockchainData };
   }
 
   async transferToDistributor(id: number, distributor: string): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.transferToDistributor(id, distributor);
-    const receipt = await tx.wait();
+    const txHash = tx.hash;
     
-    const blockchainData = await this.getBlockchainData(receipt);
-    this.displayBlockchainData('Transfer to Distributor', blockchainData);
+    let receipt;
+    try {
+      receipt = await tx.wait();
+    } catch (error: any) {
+      throw new Error(`Transaction failed: ${error.message || 'Unknown error'}`);
+    }
     
-    return { txHash: tx.hash, blockchainData };
+    let blockchainData;
+    try {
+      blockchainData = await this.getBlockchainData(receipt);
+      this.displayBlockchainData('Transfer to Distributor', blockchainData);
+    } catch (error: any) {
+      console.error('Error getting blockchain data:', error);
+      blockchainData = {
+        nonce: 0,
+        timestamp: Math.floor(Date.now() / 1000),
+        currentHash: receipt?.blockHash || receipt?.hash || txHash || '',
+        previousHash: '',
+        blockNumber: receipt?.blockNumber || 0,
+        gasUsed: receipt?.gasUsed?.toString() || '0'
+      };
+    }
+    
+    return { txHash, blockchainData };
   }
 
   async transferToRetailer(id: number, retailer: string): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.transferToRetailer(id, retailer);
-    const receipt = await tx.wait();
+    const txHash = tx.hash;
     
-    const blockchainData = await this.getBlockchainData(receipt);
-    this.displayBlockchainData('Transfer to Retailer', blockchainData);
+    let receipt;
+    try {
+      receipt = await tx.wait();
+    } catch (error: any) {
+      throw new Error(`Transaction failed: ${error.message || 'Unknown error'}`);
+    }
     
-    return { txHash: tx.hash, blockchainData };
+    let blockchainData;
+    try {
+      blockchainData = await this.getBlockchainData(receipt);
+      this.displayBlockchainData('Transfer to Retailer', blockchainData);
+    } catch (error: any) {
+      console.error('Error getting blockchain data:', error);
+      blockchainData = {
+        nonce: 0,
+        timestamp: Math.floor(Date.now() / 1000),
+        currentHash: receipt?.blockHash || receipt?.hash || txHash || '',
+        previousHash: '',
+        blockNumber: receipt?.blockNumber || 0,
+        gasUsed: receipt?.gasUsed?.toString() || '0'
+      };
+    }
+    
+    return { txHash, blockchainData };
   }
 
   async sellToConsumer(id: number, consumer: string): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.sellToConsumer(id, consumer);
-    const receipt = await tx.wait();
+    const txHash = tx.hash;
     
-    const blockchainData = await this.getBlockchainData(receipt);
-    this.displayBlockchainData('Sell to Consumer', blockchainData);
+    let receipt;
+    try {
+      receipt = await tx.wait();
+    } catch (error: any) {
+      throw new Error(`Transaction failed: ${error.message || 'Unknown error'}`);
+    }
     
-    return { txHash: tx.hash, blockchainData };
+    let blockchainData;
+    try {
+      blockchainData = await this.getBlockchainData(receipt);
+      this.displayBlockchainData('Sell to Consumer', blockchainData);
+    } catch (error: any) {
+      console.error('Error getting blockchain data:', error);
+      blockchainData = {
+        nonce: 0,
+        timestamp: Math.floor(Date.now() / 1000),
+        currentHash: receipt?.blockHash || receipt?.hash || txHash || '',
+        previousHash: '',
+        blockNumber: receipt?.blockNumber || 0,
+        gasUsed: receipt?.gasUsed?.toString() || '0'
+      };
+    }
+    
+    return { txHash, blockchainData };
   }
 
   async confirmDelivery(id: number): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.confirmDelivery(id);
-    const receipt = await tx.wait();
+    const txHash = tx.hash;
     
-    const blockchainData = await this.getBlockchainData(receipt);
-    this.displayBlockchainData('Delivery Confirmed', blockchainData);
+    let receipt;
+    try {
+      receipt = await tx.wait();
+    } catch (error: any) {
+      throw new Error(`Transaction failed: ${error.message || 'Unknown error'}`);
+    }
     
-    return { txHash: tx.hash, blockchainData };
+    let blockchainData;
+    try {
+      blockchainData = await this.getBlockchainData(receipt);
+      this.displayBlockchainData('Delivery Confirmed', blockchainData);
+    } catch (error: any) {
+      console.error('Error getting blockchain data:', error);
+      blockchainData = {
+        nonce: 0,
+        timestamp: Math.floor(Date.now() / 1000),
+        currentHash: receipt?.blockHash || receipt?.hash || txHash || '',
+        previousHash: '',
+        blockNumber: receipt?.blockNumber || 0,
+        gasUsed: receipt?.gasUsed?.toString() || '0'
+      };
+    }
+    
+    return { txHash, blockchainData };
   }
 
   async registerStakeholder(address: string, name: string, role: Role): Promise<{ txHash: string; blockchainData: any }> {
     if (!this.contract) throw new Error('Contract not initialized');
     const tx = await this.contract.registerStakeholder(address, name, role);
-    const receipt = await tx.wait();
+    const txHash = tx.hash;
     
-    const blockchainData = await this.getBlockchainData(receipt);
-    this.displayBlockchainData('Stakeholder Registered', blockchainData);
+    let receipt;
+    try {
+      receipt = await tx.wait();
+    } catch (error: any) {
+      throw new Error(`Transaction failed: ${error.message || 'Unknown error'}`);
+    }
     
-    return { txHash: tx.hash, blockchainData };
+    let blockchainData;
+    try {
+      blockchainData = await this.getBlockchainData(receipt);
+      this.displayBlockchainData('Stakeholder Registered', blockchainData);
+    } catch (error: any) {
+      console.error('Error getting blockchain data:', error);
+      blockchainData = {
+        nonce: 0,
+        timestamp: Math.floor(Date.now() / 1000),
+        currentHash: receipt?.blockHash || receipt?.hash || txHash || '',
+        previousHash: '',
+        blockNumber: receipt?.blockNumber || 0,
+        gasUsed: receipt?.gasUsed?.toString() || '0'
+      };
+    }
+    
+    return { txHash, blockchainData };
   }
 
   async getStakeholder(address: string): Promise<Stakeholder> {
@@ -249,18 +407,67 @@ export class ContractService {
   async getBlockchainData(receipt: any) {
     if (!this.provider) await this.initialize();
     
-    const block = await this.provider!.getBlock(receipt.blockNumber);
-    const transaction = await this.provider!.getTransaction(receipt.transactionHash);
+    // Validate receipt exists
+    if (!receipt) {
+      throw new Error('Receipt is null or undefined');
+    }
     
-    // Ensure all values are properly typed (convert BigInt to number if needed)
-    return {
-      nonce: Number(transaction!.nonce),
-      timestamp: Number(block!.timestamp),
-      currentHash: String(receipt.blockHash || ''),
-      previousHash: String(block!.parentHash || ''),
-      blockNumber: receipt.blockNumber,
-      gasUsed: receipt.gasUsed.toString()
-    };
+    // Get transaction hash from receipt (ethers v6 might use 'hash' instead of 'transactionHash')
+    const txHash = receipt.hash || receipt.transactionHash;
+    const blockNumber = receipt.blockNumber;
+    const blockHash = receipt.blockHash;
+    
+    // At minimum, we need blockNumber to proceed
+    if (!blockNumber) {
+      console.warn('Block number not found in receipt, using fallback');
+      return {
+        nonce: 0,
+        timestamp: Math.floor(Date.now() / 1000),
+        currentHash: blockHash || txHash || '',
+        previousHash: '',
+        blockNumber: 0,
+        gasUsed: receipt.gasUsed?.toString() || '0'
+      };
+    }
+    
+    try {
+      const block = await this.provider!.getBlock(blockNumber);
+      
+      if (!block) {
+        throw new Error('Failed to fetch block');
+      }
+      
+      // Try to get transaction details if we have the hash
+      let transaction = null;
+      if (txHash) {
+        try {
+          transaction = await this.provider!.getTransaction(txHash);
+        } catch (error) {
+          console.warn('Could not fetch transaction details, using block data only:', error);
+        }
+      }
+      
+      // Ensure all values are properly typed (convert BigInt to number if needed)
+      return {
+        nonce: transaction ? Number(transaction.nonce) : 0,
+        timestamp: Number(block.timestamp),
+        currentHash: String(blockHash || block.hash || txHash || ''),
+        previousHash: String(block.parentHash || ''),
+        blockNumber: Number(blockNumber),
+        gasUsed: receipt.gasUsed?.toString() || '0'
+      };
+    } catch (error: any) {
+      console.error('Error getting blockchain data:', error);
+      // Return fallback data if transaction details can't be fetched
+      return {
+        nonce: 0,
+        timestamp: Math.floor(Date.now() / 1000),
+        currentHash: String(blockHash || txHash || ''),
+        previousHash: '',
+        blockNumber: Number(blockNumber) || 0,
+        gasUsed: receipt.gasUsed?.toString() || '0'
+      };
+    }
   }
 
   // Display blockchain data in console and toast
@@ -280,6 +487,82 @@ export class ContractService {
       `${operation} Complete!\nBlock: ${data.blockNumber} | Nonce: ${data.nonce}`,
       { duration: 5000 }
     );
+  }
+
+  // Get transaction history for a product from blockchain events
+  async getProductTransactionHistory(productId: number): Promise<Array<{
+    nonce: number;
+    timestamp: number;
+    currentHash: string;
+    previousHash: string;
+    blockNumber: number;
+    state: number;
+    txHash: string;
+  }>> {
+    if (!this.contract || !this.provider) await this.initialize();
+    
+    const history: Array<{
+      nonce: number;
+      timestamp: number;
+      currentHash: string;
+      previousHash: string;
+      blockNumber: number;
+      state: number;
+      txHash: string;
+    }> = [];
+
+    try {
+      // Get contract deployment block (or use a reasonable starting point)
+      const latestBlock = await this.provider!.getBlockNumber();
+      const fromBlock = Math.max(0, latestBlock - 10000); // Last 10000 blocks (adjust as needed)
+
+      // Query StateChanged events for this product (productId is indexed)
+      const stateChangedFilter = this.contract!.filters.StateChanged(productId, null, null);
+      const stateChangedEvents = await this.contract!.queryFilter(stateChangedFilter, fromBlock, latestBlock);
+
+      // Also query ProductCreated event for this product (productId is indexed)
+      const productCreatedFilter = this.contract!.filters.ProductCreated(productId, null, null);
+      const productCreatedEvents = await this.contract!.queryFilter(productCreatedFilter, fromBlock, latestBlock);
+
+      // Combine and process events
+      const allEvents = [
+        ...productCreatedEvents.map((e: any) => ({ ...e, type: 'ProductCreated' })),
+        ...stateChangedEvents.map((e: any) => ({ ...e, type: 'StateChanged' }))
+      ].sort((a, b) => Number(a.blockNumber) - Number(b.blockNumber)); // Sort by block number
+
+      // Fetch blockchain data for each event
+      for (const event of allEvents) {
+        try {
+          const receipt = await this.provider!.getTransactionReceipt(event.transactionHash);
+          if (receipt) {
+            const blockchainData = await this.getBlockchainData(receipt);
+            // Extract state from event args
+            let state = 0;
+            if (event.type === 'ProductCreated') {
+              state = 0; // Created state
+            } else if (event.type === 'StateChanged' && event.args && event.args.length > 1) {
+              state = Number(event.args[1] || 0);
+            }
+            
+            history.push({
+              nonce: blockchainData.nonce,
+              timestamp: blockchainData.timestamp,
+              currentHash: blockchainData.currentHash,
+              previousHash: blockchainData.previousHash,
+              blockNumber: blockchainData.blockNumber,
+              state: state,
+              txHash: event.transactionHash
+            });
+          }
+        } catch (error) {
+          console.error(`Error processing event for block ${event.blockNumber}:`, error);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching product transaction history:', error);
+    }
+
+    return history;
   }
 }
 
